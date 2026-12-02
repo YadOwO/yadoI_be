@@ -67,7 +67,7 @@ App 不直接调本服务注销：芽豆系列所有 App 共用一个 Logto 账�
 之后旧 token 调用其他接口一律返回 401。
 
 - 只给 yado_hub 调：机器凭证鉴权，`INTERNAL_MACHINE_TOKENS` 存 `yado-hub:<凭证的 sha256>`，凭证明文在 hub 的 `ACCOUNT_DELETION_TOKENS`；留空时一律 401。
-- 不经公网：服务器上 `yadoi-api` 的 nginx 配置要对 `/internal/` 返回 403（本仓库没有 nginx 配置，见 `deploy/pending.md`）；hub 走容器内网 `http://yadoi-be:7788`；不进 `openapi.json`。
+- 不经公网：两台服务器上 `yadoi-api`（含大陆 cn-* 域名）的 nginx 配置都要对 `/internal/` 返回 403（本仓库没有 nginx 配置，见 `deploy/pending.md`）；hub 走容器内网 `http://yadoi-be:7788`；不进 `openapi.json`。
 - 可重复调用，没有数据也返回 200；数据库出错返回 500，hub 据此中止注销、让 App 重试。
 - 同一前缀下还有只读的 `GET /internal/v1/users/{userId}/summary`：注销确认页用，返回 `{"items":[{"key":"items","count":N}]}`，
   N 是 `items` 里这个用户没删除的件数（软删除的不算，不统计分类，没有任何写操作）；数据库出错返回 500，hub 据此把这一项标为「暂时查不到」。
@@ -107,7 +107,9 @@ docker run -d --name yadoi-be -p 7788:7788 --env-file .env.production yadoi-be:l
 ### 日常发布
 
 在 `dev` 分支开发，合并到 `main` 后 GitHub Actions 构建 amd64 镜像并推到 GHCR，再经 SSH forced command
-触发服务器上的 `/opt/yado/scripts/deploy-yadoi-be.sh`（源文件 `deploy/scripts/deploy-yadoi-be.sh`）：
+先后部署两台服务器：先部署美国服务器（腾讯云），成功后再部署大陆服务器（阿里云广州，cn-* 域名）。
+两台用同一把部署钥匙，触发的是同一个部署脚本 `/opt/yado/scripts/deploy-yadoi-be.sh`（源文件 `deploy/scripts/deploy-yadoi-be.sh`），
+下面的步骤在每台服务器上各跑一遍：
 
 1. 拉新镜像；
 2. 用新镜像执行 `node dist/db/migrate.js`，跑完 `drizzle/` 里未执行的迁移（在一个事务里，失败整体回滚）；
@@ -115,6 +117,12 @@ docker run -d --name yadoi-be -p 7788:7788 --env-file .env.production yadoi-be:l
 
 迁移失败时部署中止，旧服务继续运行，Bark 推送「数据库迁移失败」。部署时自动迁移，不用再手动执行
 `db:migrate`。因为回滚镜像不会回滚表结构，迁移要兼容上一版代码。
+
+- 美国失败（包括迁移失败）时，不再部署大陆。
+- 大陆失败时，美国已经是新版本，两边版本暂时不一致，修好后重新跑一次部署。
+- Bark 标题会写明是哪台失败，例如「数据库迁移失败（大陆）」。
+
+环境变量、nginx 对 `/internal/` 的拦截、回滚标签这些服务器上的手工操作，两台服务器都要做。
 
 ### 部署结果通知（Bark）
 
