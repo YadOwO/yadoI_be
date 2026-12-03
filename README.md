@@ -67,7 +67,7 @@ App 不直接调本服务注销：芽豆系列所有 App 共用一个 Logto 账�
 之后旧 token 调用其他接口一律返回 401。
 
 - 只给 yado_hub 调：机器凭证鉴权，`INTERNAL_MACHINE_TOKENS` 存 `yado-hub:<凭证的 sha256>`，凭证明文在 hub 的 `ACCOUNT_DELETION_TOKENS`；留空时一律 401。
-- 不经公网：两台服务器上 `yadoi-api`（含大陆 cn-* 域名）的 nginx 配置都要对 `/internal/` 返回 403（本仓库没有 nginx 配置，见 `deploy/pending.md`）；hub 走容器内网 `http://yadoi-be:7788`；不进 `openapi.json`。
+- 不经公网：两台服务器上 `yadoi-api`（含大陆 cn-* 域名）的 nginx 配置都要对 `/internal/` 返回 403（美国 `deploy/nginx/yadoi-api.yado1225.top.conf`、广州 `deploy/nginx/cn-yadoi-api.yado1225.top.conf`，两份只差 `server_name`）；hub 走容器内网 `http://yadoi-be:7788`；不进 `openapi.json`。
 - 可重复调用，没有数据也返回 200；数据库出错返回 500，hub 据此中止注销、让 App 重试。
 - 同一前缀下还有只读的 `GET /internal/v1/users/{userId}/summary`：注销确认页用，返回 `{"items":[{"key":"items","count":N}]}`，
   N 是 `items` 里这个用户没删除的件数（软删除的不算，不统计分类，没有任何写操作）；数据库出错返回 500，hub 据此把这一项标为「暂时查不到」。
