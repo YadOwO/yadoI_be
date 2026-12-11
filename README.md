@@ -76,15 +76,15 @@ App 不直接调本服务注销：芽豆系列所有 App 共用一个 Logto 账�
 
 App 接入要求（yadoI 接入注销时）：
 
-- 只调 yado_hub 的 `DELETE /v1/account`（用 hub resource 的 token），照芽豆资产的 `AccountDeletionAPI` 写；hub 要串行等几个服务，请求超时留 90 秒。
-- 确认弹窗必须用严重措辞，照芽豆资产的「注销芽豆账号？」文案写明：账号将被永久删除，
+- 只调 yado_hub 的 `DELETE /v1/account`（用 hub resource 的 token），照芽豆账本的 `AccountDeletionAPI` 写；hub 要串行等几个服务，请求超时留 90 秒。
+- 确认弹窗必须用严重措辞，照芽豆账本的「注销芽豆账号？」文案写明：账号将被永久删除，
   所有芽豆 App 都无法再登录；所有芽豆 App 的云端数据将被永久删除；此操作无法撤销。
   按钮用红色的「继续注销」。
 - 调用失败时提示「注销没有完成，请检查网络后重试」，且不退出登录。
 
 ## 数据联动：物品购入价汇总
 
-用户在芽豆资产里授权后，yado_hub 用机器凭证调 `GET /internal/v1/users/{userId}/item-value-summary`（同在 `src/modules/internal/`），
+用户在芽豆账本里授权后，yado_hub 用机器凭证调 `GET /internal/v1/users/{userId}/item-value-summary`（同在 `src/modules/internal/`），
 拿这个用户在用和退役物品的购入价汇总。鉴权、不经公网、不进 `openapi.json` 的约束同上，凭证是 `INTERNAL_MACHINE_TOKENS` 里的 `yado-hub`，没带或不对返回 401。
 
 - 口径与 yadoI 统计页「持有购入总值」一致：只算 `in_service` 和 `retired`、`deleted_at` 为空的物品，已卖出和已删除的不算；没填购入价的只计入 `unpricedItemCount`，0 元算有价。
