@@ -56,7 +56,7 @@ export async function deleteUserData(userId: string): Promise<void> {
  *
  * - 口径与 yadoI 统计页「持有购入总值」（HeldPurchaseTotalSummary）一致：只算 in_service 和 retired、
  *   deleted_at 为空的物品；sold 和软删除的不算；购入价为空的物品不参与合计、只计入 unpricedItemCount；0 元也算有价
- * - 只给汇总、不给明细：不返回任何一条物品的名称、分类、备注或单价，yado_hub 与芽豆资产拿到的只有合计和件数
+ * - 只给汇总、不给明细：不返回任何一条物品的名称、分类、备注或单价，yado_hub 与芽豆账本拿到的只有合计和件数
  * - 合计在数据库里算完再转成两位小数的文本，不把 purchase_price 读成 JS number 相加，避免浮点误差；没有数据时是 "0.00"
  * - 只统计传入的 userId；调用方（yado_hub）在路径里指定用户，所以路由只认机器凭证
  *
